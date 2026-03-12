@@ -58,10 +58,19 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// Hash password only when it's new or modified
 userSchema.pre('save', function (next) {
-  let genSalt = bcrypt.genSaltSync(10);
-  let newPass = bcrypt.hashSync(this.password, genSalt)
-  this.password = newPass;
-})
+  const user = this;
+  if (!user.isModified('password')) return next();
+
+  bcrypt.genSalt(10, function(err, salt) {
+    if (err) return next(err);
+    bcrypt.hash(user.password, salt, function(err, hash) {
+      if (err) return next(err);
+      user.password = hash;
+      next();
+    });
+  });
+});
 
 module.exports = mongoose.model("user", userSchema);

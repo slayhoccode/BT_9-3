@@ -1,4 +1,3 @@
-var express = require("express");
 let userModel = require("../schemas/users");
 module.exports = {
     CreateAnUser: async function (username, password,
@@ -21,7 +20,19 @@ module.exports = {
         return await userModel
             .findOne({
                 _id: id,
-                isDeleted: false 
+                isDeleted: false
+            }).select('-password').populate({
+                path:'role', select:'name'
+            });
+    },
+    // Internal: return user including password hash (for authentication/change password)
+    FindByIDWithPassword: async function (id) {
+        return await userModel
+            .findOne({
+                _id: id,
+                isDeleted: false
+            }).populate({
+                path:'role', select:'name'
             });
     },
     FindByUsername: async function (username) {
@@ -33,9 +44,8 @@ module.exports = {
         )
     },
     getAllUser: async function () {
-        let users = await userModel
-            .find({ isDeleted: false }).
-            populate({ path: 'role', select: 'name' })
-        return users;
+        return await userModel
+            .find({ isDeleted: false }).select('-password')
+            .populate({ path: 'role', select: 'name' })
     }
 }
